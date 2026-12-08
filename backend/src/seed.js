@@ -1,5 +1,28 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('./db');
+
+function generateShareToken() {
+  return crypto.randomBytes(12).toString('base64url');
+}
+
+async function migrateDatabase() {
+  await db.query('ALTER TABLE forms ADD COLUMN IF NOT EXISTS share_token VARCHAR(64)');
+
+  const missingTokens = await db.query('SELECT id FROM forms WHERE share_token IS NULL');
+  for (const row of missingTokens.rows) {
+    await db.query('UPDATE forms SET share_token = $1 WHERE id = $2', [
+      generateShareToken(),
+      row.id,
+    ]);
+  }
+
+  await db.query(
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_forms_share_token ON forms(share_token)'
+  );
+  await db.query('ALTER TABLE forms ALTER COLUMN share_token SET NOT NULL');
+  await db.query('ALTER TABLE form_responses ALTER COLUMN employee_id DROP NOT NULL');
+}
 
 const DEFAULT_COMPONENTS = [
   {
@@ -105,6 +128,7 @@ async function syncDefaultComponents() {
 }
 
 async function seedDatabase() {
+  await migrateDatabase();
   await syncDefaultComponents();
 
   const existingAdmin = await db.query(
@@ -185,13 +209,14 @@ async function seedDatabase() {
   ];
 
   const formRes = await db.query(
-    `INSERT INTO forms (company_id, title, description, schema, is_active)
-     VALUES ($1, $2, $3, $4::jsonb, TRUE) RETURNING id`,
+    `INSERT INTO forms (company_id, title, description, schema, is_active, share_token)
+     VALUES ($1, $2, $3, $4::jsonb, TRUE, $5) RETURNING id`,
     [
       companyId,
       'Q4 Employee Engagement Pulse',
       'Confidential internal survey for Acme Technologies team members.',
       JSON.stringify(sampleSchema),
+      generateShareToken(),
     ]
   );
   const formId = formRes.rows[0].id;
@@ -224,4 +249,4 @@ async function seedDatabase() {
   console.log('Database seeding complete.');
 }
 
-module.exports = { seedDatabase };
+module.exports = { seedDatabase, generateShareToken };

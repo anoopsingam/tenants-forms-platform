@@ -1,6 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
+const { generateShareToken } = require('../seed');
 const { authenticate, authorizeRoles } = require('../middleware/auth');
 
 const router = express.Router();
@@ -49,8 +50,8 @@ router.post('/forms', async (req, res) => {
     }
 
     const result = await db.query(
-      `INSERT INTO forms (company_id, title, description, schema, is_active)
-       VALUES ($1, $2, $3, $4::jsonb, $5)
+      `INSERT INTO forms (company_id, title, description, schema, is_active, share_token)
+       VALUES ($1, $2, $3, $4::jsonb, $5, $6)
        RETURNING *`,
       [
         req.user.company_id,
@@ -58,6 +59,7 @@ router.post('/forms', async (req, res) => {
         description ? description.trim() : '',
         JSON.stringify(schema),
         is_active !== false,
+        generateShareToken(),
       ]
     );
     res.status(201).json({ form: result.rows[0] });
@@ -129,7 +131,7 @@ router.get('/forms/:id/responses', async (req, res) => {
     const responsesRes = await db.query(
       `SELECT r.id, r.answers, r.submitted_at, u.full_name AS employee_name, u.email AS employee_email
        FROM form_responses r
-       JOIN users u ON u.id = r.employee_id
+       LEFT JOIN users u ON u.id = r.employee_id
        WHERE r.form_id = $1 AND r.company_id = $2
        ORDER BY r.submitted_at DESC`,
       [req.params.id, req.user.company_id]

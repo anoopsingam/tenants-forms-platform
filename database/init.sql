@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS forms (
     description TEXT DEFAULT '',
     schema JSONB NOT NULL DEFAULT '[]',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    share_token VARCHAR(64) UNIQUE NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -43,12 +44,13 @@ CREATE TABLE IF NOT EXISTS form_responses (
     id SERIAL PRIMARY KEY,
     form_id INTEGER NOT NULL REFERENCES forms(id) ON DELETE CASCADE,
     company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-    employee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    employee_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
     answers JSONB NOT NULL DEFAULT '{}',
     submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_company ON users(company_id);
 CREATE INDEX IF NOT EXISTS idx_forms_company ON forms(company_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_forms_share_token ON forms(share_token);
 CREATE INDEX IF NOT EXISTS idx_responses_form ON form_responses(form_id);
 CREATE INDEX IF NOT EXISTS idx_responses_company ON form_responses(company_id);

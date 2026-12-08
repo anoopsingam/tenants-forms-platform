@@ -8,6 +8,7 @@ const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
 const employerRoutes = require('./routes/employer');
 const employeeRoutes = require('./routes/employee');
+const publicFormsRoutes = require('./routes/publicForms');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -23,6 +24,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/employer', employerRoutes);
 app.use('/api/employee', employeeRoutes);
+app.use('/api/public', publicFormsRoutes);
 
 async function startServer() {
   let retries = 10;

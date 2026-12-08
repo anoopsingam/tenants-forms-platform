@@ -9,10 +9,12 @@ import {
   UserPlus,
   ToggleLeft,
   ToggleRight,
+  ExternalLink,
 } from 'lucide-react';
 import { apiRequest } from '../api';
 import FormBuilder from './FormBuilder';
 import FormAnalytics from './FormAnalytics';
+import CopyLinkButton, { getFormShareUrl } from './CopyLinkButton';
 
 export default function EmployerDashboard({ user }) {
   const [activeTab, setActiveTab] = useState('forms');
@@ -204,7 +206,7 @@ export default function EmployerDashboard({ user }) {
                       </div>
                     </div>
 
-                    <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+                    <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
                       <button
                         onClick={() => {
                           setAnalyticsFormId(form.id);
@@ -217,6 +219,21 @@ export default function EmployerDashboard({ user }) {
                       </button>
 
                       <div className="flex items-center gap-1">
+                        <CopyLinkButton
+                          url={getFormShareUrl(form.share_token)}
+                          formTitle={form.title}
+                        />
+                        {form.share_token && (
+                          <a
+                            href={getFormShareUrl(form.share_token)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg"
+                            title="Open shared form in new tab"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                        )}
                         <button
                           onClick={() => {
                             setEditingForm(form);

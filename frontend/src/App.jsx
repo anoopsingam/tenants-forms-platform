@@ -6,11 +6,25 @@ import SuperAdminDashboard from './components/SuperAdminDashboard';
 import EmployerDashboard from './components/EmployerDashboard';
 import EmployeeDashboard from './components/EmployeeDashboard';
 import AccountModal from './components/AccountModal';
+import PublicFormView from './components/PublicFormView';
+
+function getShareTokenFromPath() {
+  if (typeof window === 'undefined') return null;
+  const match = window.location.pathname.match(/^\/(?:forms|f)\/([^/]+)\/?$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [shareToken, setShareToken] = useState(() => getShareTokenFromPath());
+
+  useEffect(() => {
+    const onPopState = () => setShareToken(getShareTokenFromPath());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -35,6 +49,21 @@ export default function App() {
     setAccountModalOpen(false);
     setUser(null);
   };
+
+  const handleExitPublicForm = () => {
+    window.history.pushState({}, '', '/');
+    setShareToken(null);
+  };
+
+  if (shareToken) {
+    return (
+      <PublicFormView
+        shareToken={shareToken}
+        currentUser={user}
+        onBackToWorkspace={handleExitPublicForm}
+      />
+    );
+  }
 
   if (loading) {
     return (

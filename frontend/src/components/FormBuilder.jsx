@@ -10,6 +10,7 @@ import {
   Settings2,
 } from 'lucide-react';
 import { apiRequest } from '../api';
+import CopyLinkButton, { getFormShareUrl } from './CopyLinkButton';
 
 const PLACEHOLDER_TYPES = ['text', 'textarea', 'number', 'select', 'email', 'url'];
 const OPTION_TYPES = ['select', 'radio', 'checkbox', 'rating', 'boolean'];
@@ -130,6 +131,13 @@ export default function FormBuilder({ availableComponents, existingForm, onSaved
           />
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          {existingForm?.share_token && (
+            <CopyLinkButton
+              url={getFormShareUrl(existingForm.share_token)}
+              formTitle={title || existingForm.title}
+              className="py-2 px-3"
+            />
+          )}
           <button
             type="button"
             onClick={onCancel}

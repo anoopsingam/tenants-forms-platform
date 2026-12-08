@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import { BarChart3, FileSpreadsheet } from 'lucide-react';
 import { apiRequest } from '../api';
+import CopyLinkButton, { getFormShareUrl } from './CopyLinkButton';
 
 const CHART_COLORS = [
   '#4f46e5',
@@ -106,7 +107,7 @@ export default function FormAnalytics({ forms, initialFormId }) {
         const min = nums.length ? Math.min(...nums) : 0;
         const max = nums.length ? Math.max(...nums) : 0;
         const chartData = responses.map((r, i) => ({
-          name: r.employee_name || `User ${i + 1}`,
+          name: r.employee_name || `Respondent ${i + 1}`,
           value: Number(r.answers?.[field.id]) || 0,
         }));
         return { field, kind: 'numeric', stats: { avg, min, max }, chartData };
@@ -118,7 +119,7 @@ export default function FormAnalytics({ forms, initialFormId }) {
         entries: responses
           .filter((r) => r.answers?.[field.id])
           .map((r) => ({
-            employee: r.employee_name,
+            employee: r.employee_name || 'Anonymous Respondent',
             text: String(r.answers[field.id]),
             date: new Date(r.submitted_at).toLocaleString(),
           })),
@@ -134,6 +135,9 @@ export default function FormAnalytics({ forms, initialFormId }) {
     );
   }
 
+  const selectedForm =
+    forms.find((f) => String(f.id) === String(selectedFormId)) || formDetail;
+
   return (
     <div className="space-y-6">
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -141,17 +145,26 @@ export default function FormAnalytics({ forms, initialFormId }) {
           <BarChart3 className="w-5 h-5 text-indigo-600" />
           <span className="font-semibold text-slate-900">Response Analytics</span>
         </div>
-        <select
-          value={selectedFormId}
-          onChange={(e) => setSelectedFormId(e.target.value)}
-          className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white min-w-[260px]"
-        >
-          {forms.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.title} ({f.response_count} responses)
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {selectedForm?.share_token && (
+            <CopyLinkButton
+              url={getFormShareUrl(selectedForm.share_token)}
+              formTitle={selectedForm.title}
+              className="py-2 px-3"
+            />
+          )}
+          <select
+            value={selectedFormId}
+            onChange={(e) => setSelectedFormId(e.target.value)}
+            className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white min-w-[260px]"
+          >
+            {forms.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.title} ({f.response_count} responses)
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {loading ? (
@@ -329,13 +342,13 @@ export default function FormAnalytics({ forms, initialFormId }) {
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="px-6 py-4 border-b border-slate-200 flex items-center gap-2">
                 <FileSpreadsheet className="w-5 h-5 text-indigo-600" />
-                <h3 className="font-semibold text-slate-900">Individual Employee Submissions</h3>
+                <h3 className="font-semibold text-slate-900">Individual Submissions</h3>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
                     <tr>
-                      <th className="px-4 py-3 font-medium">Employee</th>
+                      <th className="px-4 py-3 font-medium">Respondent</th>
                       <th className="px-4 py-3 font-medium">Submitted At</th>
                       {formDetail.schema.map((f) => (
                         <th key={f.id} className="px-4 py-3 font-medium">
@@ -348,8 +361,12 @@ export default function FormAnalytics({ forms, initialFormId }) {
                     {responses.map((r) => (
                       <tr key={r.id} className="hover:bg-slate-50">
                         <td className="px-4 py-3">
-                          <div className="font-medium text-slate-900">{r.employee_name}</div>
-                          <div className="text-xs text-slate-400">{r.employee_email}</div>
+                          <div className="font-medium text-slate-900">
+                            {r.employee_name || 'Anonymous Respondent'}
+                          </div>
+                          <div className="text-xs text-slate-400">
+                            {r.employee_email || 'Via shared link'}
+                          </div>
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
                           {new Date(r.submitted_at).toLocaleString()}
